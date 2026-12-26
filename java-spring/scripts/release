@@ -1,0 +1,29 @@
+#!/bin/bash
+# Usage: scripts/release 1.2.0    Checks, builds the image, proves that it starts, then tags. Pushes nothing.
+set -euo pipefail
+version=${1:?Usage: scripts/release 1.2.0}
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must look like 1.2.0"; exit 1; }
+root=$(cd "$(dirname "$0")/.." && pwd); cd "$root"
+image=$(basename "$root"):$version
+[ "$(git symbolic-ref --short HEAD)" = main ] || { echo "Release from main"; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "Uncommitted changes"; exit 1; }
+! git rev-parse -q --verify "refs/tags/v$version" > /dev/null || { echo "v$version already exists"; exit 1; }
+
+./check
+cd @APP_DIR@
+./gradlew --quiet bootJar -PreleaseVersion="$version"
+cp "$(ls -t build/libs/*.jar | grep -vE -- '-plain|/app\.jar' | head -1)" build/libs/app.jar
+docker build --quiet -t "$image" .
+
+# release.env holds harmless settings needed to start, never real secrets
+container=$(docker run -d -p 127.0.0.1::8080 $([ -f release.env ] && echo --env-file release.env) "$image")
+trap 'docker rm -f "$container" > /dev/null' EXIT
+port=$(docker port "$container" 8080 | head -1 | sed 's/.*://')
+for _ in $(seq 60); do
+  if curl -sf "http://127.0.0.1:$port/actuator/health" | grep -q '"UP"'; then
+    git tag -a "v$version" -m "Release $version"
+    echo "Released $image and tagged v$version (local only)"; exit 0
+  fi
+  sleep 1
+done
+docker logs "$container" | tail -40; echo "The image never became healthy: nothing tagged"; exit 1

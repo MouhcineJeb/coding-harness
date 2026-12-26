@@ -1,0 +1,22 @@
+#!/bin/bash
+# The one quality gate: same command locally, in the Claude Code Stop hook and in CI.
+cd "$(dirname "$0")" || exit 1
+out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
+names=(); pids=()
+run() { local name=$1; shift; "$@" > "$out/$name" 2>&1 & names+=("$name"); pids+=($!); }
+
+for tool in gitleaks trivy; do
+  command -v $tool > /dev/null || { echo "Missing $tool: brew install $tool"; exit 1; }
+done
+
+run "build" ./scripts/build-check
+run "secrets-in-history" gitleaks git --redact --no-banner .
+run "vulnerable-dependencies" trivy fs --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+  --exit-code 1 --skip-dirs '**/build' .
+
+status=0
+for i in "${!pids[@]}"; do
+  if wait "${pids[$i]}"; then echo "ok    ${names[$i]}"
+  else status=1; echo "FAIL  ${names[$i]}"; tail -60 "$out/${names[$i]}"; fi
+done
+exit $status

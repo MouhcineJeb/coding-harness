@@ -1,0 +1,2 @@
+#!/bin/bash
+cd "$(dirname "$0")/../@APP_DIR@" && exec ./gradlew check --console=plain --quiet
