@@ -53,7 +53,7 @@ When a project hits a problem that a check could have caught, add the check here
 
 ## Not covered yet
 - PostgreSQL, migrations and tests on a real database: add them to `java-spring/` with the first project that needs them.
-- Hosting, backups and monitoring. The GitHub Actions workflow has never run: it needs a repository on GitHub.
+- Hosting, backups and monitoring.
 
 Left out on purpose: SonarQube, coverage targets, custom agents, and a second static analyser. Add one only when a real
 problem calls for it.
