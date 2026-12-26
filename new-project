@@ -1,0 +1,25 @@
+#!/bin/bash
+# Usage: ./new-project ~/my-idea [com.example.myidea]    Creates a Java/Spring project with the harness, checked and committed.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+target=${1:?Usage: ./new-project ~/my-idea [com.example.myidea]}
+name=$(basename "$target"); package=${2:-com.example.$(echo "$name" | tr -cd 'a-zA-Z0-9' | tr 'A-Z' 'a-z')}
+[[ $name =~ ^[a-z][a-z0-9-]*$ ]] || { echo "Use lowercase letters, digits and dashes: $name"; exit 1; }
+[ ! -e "$target" ] || { echo "$target already exists: use adopt.py"; exit 1; }
+for tool in java python3 gitleaks trivy; do command -v $tool > /dev/null || { echo "Missing $tool"; exit 1; }; done
+
+mkdir -p "$target"; cd "$target"
+curl -sSf https://start.spring.io/starter.zip -d type=gradle-project-kotlin -d language=java -d javaVersion=25 \
+  -d groupId="${package%.*}" -d artifactId="$name" -d name="$name" -d packageName="$package" -d dependencies=web,actuator -o starter.zip
+unzip -q starter.zip -d app; rm starter.zip app/HELP.md
+mkdir docs
+printf '# Status\n\n- **Phase:** build\n- **Next action:** write the scope in `docs/plan.md`\n\n## Log (newest first)\n' > STATUS.md
+printf '# Plan\n\n## Scope, in build order\n1. \n\nOut:\n' > docs/plan.md
+printf '# Decisions\n\nOne dated entry per decision, newest first, with the reason.\n' > docs/decisions.md
+printf '# %s\n\nEvery session: read `STATUS.md` and `docs/SPEC.md` first. At the end, update `STATUS.md`, and record decisions in\n`docs/decisions.md`.\n' "$name" > CLAUDE.md
+git init -q -b main; git add -A; git commit -qm "New Spring Boot project"
+python3 "$here/adopt.py" . > /dev/null
+(cd app && ./gradlew -q dependencies --write-locks > /dev/null && ./gradlew -q spotlessApply)
+git add -A; ./check
+ALLOW_MAIN=1 git commit -qm "Adopt the coding harness"
+echo "Ready: cd $target, fill in docs/plan.md, then start Claude Code and type /next"

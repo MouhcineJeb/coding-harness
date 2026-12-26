@@ -48,7 +48,7 @@ def main():
     core, profile = HERE / "core", HERE / args.profile
     for source in sorted(f for f in core.rglob("*") if f.is_file() and "__pycache__" not in f.parts):
         if source.name != "CLAUDE.harness.md":
-            install(source, project / source.relative_to(core))
+            install(source, project / source.relative_to(core), own=source.name == "SPEC.md")
     for source in sorted(f for f in profile.rglob("*") if f.is_file()):
         relative = source.relative_to(profile)
         if relative.parts[0] == "app":

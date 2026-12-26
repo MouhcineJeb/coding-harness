@@ -1,6 +1,7 @@
 <!-- harness:start (managed by coding-harness, edit your own rules outside this block) -->
 ## Engineering rules
 - To build something from the plan, use the `next` skill: spec, branch, tests, check, review, merge.
+- `docs/SPEC.md` says what the product does today. Read it before changing behaviour, and update it in the same branch.
 - **Done** means: acceptance criteria tested, `./check` passes, the feature was tried in the running app, and the review
   findings are fixed. Never weaken a check, delete a test or add a suppression just to pass: explain and ask.
 - Work on branches. The user decides merges, pushes, releases and anything paid or public.

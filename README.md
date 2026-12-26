@@ -5,15 +5,21 @@ Takes over when a side project's idea, scope and stack are decided and coding st
 
 Needs: Java 25, Docker (for releases), Python 3, `brew install gitleaks trivy`.
 
-## Adopt it in a project
-1. New project only: create it in `app/` from https://start.spring.io (Gradle Kotlin, Java 25, Web, Actuator).
-2. The project is a git repository with everything committed. Then:
+## Start a new project
+
+    ~/coding-harness/new-project ~/my-idea com.example.myidea
+
+This creates a Spring Boot project with the harness adopted, checked and committed. Write the scope in `docs/plan.md`, start
+Claude Code there, and type `/next`.
+
+## Adopt it in an existing project
+1. The project is a git repository with everything committed, with one Spring Boot app built by Gradle Kotlin. Then:
 
        git switch -c chore/harness
        python3 ~/coding-harness/adopt.py .            # --app . if build.gradle.kts is at the root
 
-3. Do what it prints: lock the dependencies, format the code, fix what `./check` finds, commit, merge.
-4. Restart Claude Code in the project, so that it loads the hooks and the skill.
+2. Do what it prints: lock the dependencies, format the code, fix what `./check` finds, commit, merge.
+3. Restart Claude Code in the project, so that it loads the hooks and the skill.
 
 Existing files are never overwritten, except for a marked block in `CLAUDE.md`, a plugin line in the two Gradle files and
 missing lines in `.gitignore`. After cloning a project elsewhere, run `git config core.hooksPath .githooks` once.
@@ -21,6 +27,9 @@ missing lines in `.gitignore`. After cloning a project elsewhere, run `git confi
 ## Daily work
 Tell Claude `/next`, or "build step 1". It writes a short spec, creates a branch, writes tests and code, runs `./check`,
 reviews, then shows you the result. You decide the merge.
+
+If a session stops halfway, `/next` resumes it: `STATUS.md` names the feature in progress, and its spec in `docs/specs/` shows which
+criteria are done. When the feature is finished, its lasting rules move to `docs/SPEC.md`, which describes the whole product.
 
 `./check` is the only gate, the same for you, Claude and CI. After changing a dependency, run
 `./gradlew dependencies --write-locks`. To fix formatting, run `./gradlew spotlessApply`.
@@ -41,6 +50,7 @@ nothing. Settings needed to start go in `app/release.env`, never real secrets.
 | Claude hook `guard.py`, `.env` deny rules | Lost work, deleted databases, exposed secrets when permission prompts are off |
 | Claude hook `check_before_stop.py` | "Done" while the checks fail |
 | `next` skill, rules in `CLAUDE.md` | Code without a spec, tests or review |
+| `docs/SPEC.md` | Each session guessing from the code what the product should do |
 | `docs/security-checklist.md` | Forgotten access, privacy and LLM risks, which tools can't see |
 | GitHub Actions | A check skipped locally, and new vulnerabilities in code nobody touches |
 | Release script | A tagged version that doesn't start |
