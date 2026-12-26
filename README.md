@@ -67,3 +67,6 @@ When a project hits a problem that a check could have caught, add the check here
 
 Left out on purpose: SonarQube, coverage targets, custom agents, and a second static analyser. Add one only when a real
 problem calls for it.
+
+## License
+MIT, see `LICENSE`.
