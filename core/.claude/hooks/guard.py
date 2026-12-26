@@ -10,7 +10,10 @@ RULES = [
     (r"\bgit\s+clean\b.*\s-[a-zA-Z]*f", "deletes untracked files for good"),
     (r"\bgit\s+(checkout|restore)\b.*\s(--\s+)?\.(\s|$)", "discards all uncommitted work"),
     (r"\bgit\s+branch\b.*\s-D\b", "can delete unmerged commits"),
-    (r"\bgit\b.*(--no-verify|core\.hooksPath)|\bALLOW_MAIN=", "bypasses the commit checks"),
+    (r"\bgit\b.*--no-verify|\bALLOW_MAIN=", "bypasses the commit checks"),
+    # Reading core.hooksPath, or setting it to .githooks, is fine
+    (r"(?i)\bgit\b.*(\bcore\.hooksPath=|unset\b.*\bcore\.hooksPath|--remove-section\s+core\b"
+     r"|\bcore\.hooksPath['\"]?\s+(?!\.githooks(\s|$)|\d*>|\|)\S)", "turns off the commit checks"),
     (r"\bgit\s+commit\b.*\s-[a-zA-Z]*n[a-zA-Z]*\b", "bypasses the commit checks"),
     (r"\brm\s+(-\w+\s+)*-\w*[rR]\w*\s+(-\w+\s+)*[\"']?(/|~|\$HOME|\.git|\.\.|\.|\*)[\"']?/?(\s|$)", "deletes far too much"),
     (r"\brm\b.*\s[\"']?(\S*/)?\.git/?[\"']?(\s|$)", "deletes the project history"),
